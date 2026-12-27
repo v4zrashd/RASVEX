@@ -115,7 +115,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Max agent steps (1–20)"
+                android:text="Max agent steps (0 = unlimited)"
                 android:textColor="@color/rasvex_text"
                 android:textSize="14sp" />
 
@@ -126,10 +126,10 @@
                 android:background="@drawable/bg_edit"
                 android:gravity="center"
                 android:inputType="number"
-                android:maxLength="2"
+                android:maxLength="3"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"
-                android:text="8"
+                android:text="0"
                 android:textColor="@color/rasvex_text"
                 android:textSize="14sp" />
         </LinearLayout>

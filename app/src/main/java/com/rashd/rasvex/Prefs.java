@@ -72,7 +72,7 @@ public class Prefs {
     private static final String K_MODEL = "model";
     private static final String K_ROOT = "root_enabled";
     private static final String K_CONFIRM = "confirm_actions";
-    private static final String K_STEPS = "max_steps";
+    private static final String K_STEPS = "max_steps_v2";
 
     private final SharedPreferences sp;
 
@@ -104,8 +104,9 @@ public class Prefs {
         return sp.getBoolean(K_CONFIRM, true);
     }
 
+    /** Max agent loop steps; 0 means unlimited (run until the task is done or the user stops). */
     public int getMaxSteps() {
-        return clamp(sp.getInt(K_STEPS, 8), 1, 20);
+        return clamp(sp.getInt(K_STEPS, 0), 0, 500);
     }
 
     public void saveConfig(String provider, String apiKey, String baseUrl, String model,
@@ -117,7 +118,7 @@ public class Prefs {
                 .putString(K_MODEL, model == null ? "" : model.trim())
                 .putBoolean(K_ROOT, rootEnabled)
                 .putBoolean(K_CONFIRM, confirmActions)
-                .putInt(K_STEPS, clamp(maxSteps, 1, 20))
+                .putInt(K_STEPS, clamp(maxSteps, 0, 500))
                 .apply();
     }
 

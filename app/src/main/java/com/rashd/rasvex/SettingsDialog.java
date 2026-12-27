@@ -226,9 +226,9 @@ public class SettingsDialog {
                 try {
                     steps = Integer.parseInt(maxStepsInput.getText().toString().trim());
                 } catch (Exception e) {
-                    steps = 8;
+                    steps = 0;
                 }
-                steps = Math.max(1, Math.min(20, steps));
+                steps = Math.max(0, Math.min(500, steps));
                 String providerName = selected[0] != null ? selected[0].name : "Custom";
                 prefs.saveConfig(providerName, key, baseUrl, model,
                         rootCheck.isChecked(), confirmCheck.isChecked(), steps);

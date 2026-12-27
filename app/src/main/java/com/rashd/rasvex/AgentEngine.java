@@ -111,12 +111,16 @@ public class AgentEngine {
 
             JSONArray toolsJson = ToolExecutor.toolDefinitions();
             final int maxSteps = prefs.getMaxSteps();
+            // 0 = unlimited: keep going until the task is done or the user presses Stop.
+            // A very high safety ceiling guards against runaway API loops.
+            final int stepLimit = maxSteps <= 0 ? 500 : maxSteps;
 
-            for (int step = 0; step < maxSteps; step++) {
+            for (int step = 0; step < stepLimit; step++) {
                 if (cancelled.get()) {
                     emitNotice("Stopped.");
                     return;
                 }
+                trimMsgs(msgs);
 
                 ApiClient.ChatResponse resp = null;
                 String failure = null;
@@ -180,6 +184,7 @@ public class AgentEngine {
 
                 synchronized (lock) {
                     history.add(assistantMsg);
+                    trimHistoryLocked();
                 }
                 msgs.put(assistantMsg);
 
@@ -238,12 +243,14 @@ public class AgentEngine {
                     toolMsg.put("content", ToolExecutor.clampOutput(finalResult, 6000));
                     synchronized (lock) {
                         history.add(toolMsg);
+                        trimHistoryLocked();
                     }
                     msgs.put(toolMsg);
                 }
             }
 
             if (cancelled.get()) emitNotice("Stopped.");
+            else if (maxSteps <= 0) emitNotice("Safety limit reached (" + stepLimit + " steps). Send \"continue\" to keep going.");
             else emitNotice("Reached the max agent steps (" + maxSteps + "). Send \"continue\" if you want me to keep going.");
         } catch (Exception e) {
             if (!cancelled.get()) {
@@ -263,6 +270,16 @@ public class AgentEngine {
     private void trimHistoryLocked() {
         while (history.size() > MAX_HISTORY) history.remove(0);
         while (!history.isEmpty() && "tool".equals(history.get(0).optString("role"))) history.remove(0);
+    }
+
+    /** Same trimming for the outgoing request array, where index 0 is the system prompt. */
+    private void trimMsgs(JSONArray msgs) {
+        while (msgs.length() > MAX_HISTORY + 1) msgs.remove(1);
+        while (msgs.length() > 1) {
+            JSONObject first = msgs.optJSONObject(1);
+            if (first == null || !"tool".equals(first.optString("role"))) break;
+            msgs.remove(1);
+        }
     }
 
     private String buildSystemPrompt() {
@@ -302,7 +319,7 @@ public class AgentEngine {
                 + "Self-update:\n"
                 + "- If the user asks you to update yourself (e.g. 'nijeke update koro', 'update yourself', 'notun version dao'), call self_update.\n\n"
                 + "How to behave:\n"
-                + "- When the user asks you to do something on the device, actually do it with tools instead of only explaining. Chain multiple tool calls when needed.\n"
+                + "- When the user asks you to do something on the device, actually do it with tools instead of only explaining. Chain as many tool calls as needed and keep working until the task is completely finished — never stop early to ask the user to say 'continue' when you can still make progress.\n"
                 + "- Read tool output and errors carefully and adapt if something fails.\n"
                 + "- Never run destructive commands (factory reset, wiping storage, deleting user data or system files) unless the user explicitly asks for that exact action.\n"
                 + "- File paths: /sdcard is shared storage; ~/ maps to /data/data/com.termux/files/home (Termux) when present.\n"

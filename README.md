@@ -8,7 +8,7 @@
 
 ## Features
 
-- **Agentic tool use** — the model calls tools, sees the results, and keeps going until the task is done (configurable 1–20 steps).
+- **Agentic tool use** — the model calls tools, sees the results, and keeps going until the task is done (unlimited steps by default; Stop button always available).
 - **Attach any file (`+` button)** — pick one or multiple files of any type (APK, TXT, JSON, images, archives…) from the system file picker. They are copied to the app cache and passed to the agent by absolute path; the agent inspects/processes them with shell/file tools (APKs via `apktool` / `aapt2` / `apksigner`). Tap the attachment bar to clear.
 - **Bangla / Banglish native** — understands Bangla (বাংলা) and Banglish requests and replies in Bangla when you write Bangla/Banglish; English stays English.
 - **Self-update (`self_update` tool)** — checks the latest GitHub release of `v4zrashd/RASVEX`, downloads the new APK and installs it over itself with root (`pm install -r`) then reopens. Just say “নিজেকে আপডেট করো” / “update yourself”. Needs root mode.
