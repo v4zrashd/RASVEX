@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/rasvex_bg</item>
+        <item name="android:colorBackground">@color/rasvex_bg</item>
+        <item name="android:colorPrimary">@color/rasvex_red</item>
+        <item name="android:colorPrimaryDark">@color/rasvex_bg</item>
+        <item name="android:colorAccent">@color/rasvex_red</item>
+        <item name="android:textColorPrimary">@color/rasvex_text</item>
+        <item name="android:textColorSecondary">@color/rasvex_muted</item>
+        <item name="android:textColorHint">@color/rasvex_hint</item>
+        <item name="android:statusBarColor">@color/rasvex_bg</item>
+        <item name="android:navigationBarColor">@color/rasvex_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+
+    <style name="DialogTheme" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/rasvex_red</item>
+        <item name="android:colorPrimary">@color/rasvex_red</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:textColorPrimary">@color/rasvex_text</item>
+        <item name="android:textColorSecondary">@color/rasvex_muted</item>
+    </style>
+
+    <style name="SettingsLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/rasvex_red_soft</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:layout_marginTop">16dp</item>
+    </style>
+
+    <style name="SettingsInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">7dp</item>
+        <item name="android:background">@drawable/bg_edit</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:textColor">@color/rasvex_text</item>
+        <item name="android:textColorHint">@color/rasvex_hint</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+</resources>

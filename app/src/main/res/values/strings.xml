@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RASVEX AI</string>
+    <string name="input_hint">Message RASVEX…</string>
+    <string name="welcome">Hi, I\'m RASVEX — your on-device AI agent.\n\n• FREE by default: Pollinations (no API key needed)\n• Free models: OpenRouter Free, Gemini, Groq, Mistral, Cerebras, GitHub Models\n• Run shell commands (root when available)\n• Read, write &amp; list files, fetch web pages, inspect device\n\nJust type below — or open settings to pick another free model.</string>
+</resources>

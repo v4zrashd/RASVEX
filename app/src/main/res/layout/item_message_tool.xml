@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="50dp"
+    android:paddingTop="3dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="3dp">
+
+    <LinearLayout
+        android:id="@+id/toolCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_tool"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/toolTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:letterSpacing="0.04"
+            android:singleLine="true"
+            android:textColor="@color/rasvex_red_soft"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/toolBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="5"
+            android:textColor="#C7C3D0"
+            android:textSize="11sp" />
+    </LinearLayout>
+</LinearLayout>

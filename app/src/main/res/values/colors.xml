@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rasvex_bg">#0B0B0F</color>
+    <color name="rasvex_bg_dark">#08080B</color>
+    <color name="rasvex_surface">#121218</color>
+    <color name="rasvex_surface_2">#17171E</color>
+    <color name="rasvex_surface_3">#1D1B24</color>
+    <color name="rasvex_text">#F5F3F5</color>
+    <color name="rasvex_muted">#8F8C98</color>
+    <color name="rasvex_hint">#666372</color>
+    <color name="rasvex_red">#FF1E3C</color>
+    <color name="rasvex_red_dark">#C4142E</color>
+    <color name="rasvex_red_soft">#FF6472</color>
+    <color name="rasvex_stroke">#2A2229</color>
+    <color name="rasvex_stroke_red">#5C1F2B</color>
+    <color name="rasvex_green">#4ADE80</color>
+    <color name="rasvex_tool_bg">#0E0E14</color>
+    <color name="rasvex_error_bg">#2A1117</color>
+    <color name="rasvex_error_text">#FFB3BD</color>
+    <color name="rasvex_bubble_text">#E8E4EC</color>
+    <color name="rasvex_user_start">#FF1E3C</color>
+    <color name="rasvex_user_end">#C4142E</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>
