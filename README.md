@@ -9,12 +9,16 @@
 ## Features
 
 - **Agentic tool use** — the model calls tools, sees the results, and keeps going until the task is done (configurable 1–20 steps).
+- **Attach any file (`+` button)** — pick one or multiple files of any type (APK, TXT, JSON, images, archives…) from the system file picker. They are copied to the app cache and passed to the agent by absolute path; the agent inspects/processes them with shell/file tools (APKs via `apktool` / `aapt2` / `apksigner`). Tap the attachment bar to clear.
+- **Bangla / Banglish native** — understands Bangla (বাংলা) and Banglish requests and replies in Bangla when you write Bangla/Banglish; English stays English.
+- **Self-update (`self_update` tool)** — checks the latest GitHub release of `v4zrashd/RASVEX`, downloads the new APK and installs it over itself with root (`pm install -r`) then reopens. Just say “নিজেকে আপডেট করো” / “update yourself”. Needs root mode.
+- **APK modding workflow** — in root mode Termux tools (`apktool`, `aapt2`, `apksigner`, `zip`, `unzip`, `java`, `keytool`, `python3`) are on `PATH` for `run_shell`; finished files are saved to `/sdcard/Download/`.
 - **Root shell (`run_shell`)** — executes commands through `su` when root is available (falls back to normal shell). Every shell/write action asks **Allow / Deny** by default (can be turned off in Settings).
 - **File tools** — `read_file`, `write_file`, `list_files` on `/sdcard`, Termux home (`~/`) or any path.
 - **Web fetch (`web_fetch`)** — pulls any HTTP(S) page/API and converts HTML to readable text.
 - **Device info (`device_info`)** — battery, RAM, storage, network, IPs, uptime, root status.
 - **Many providers, free-first** — keyless public endpoints work out of the box; free tiers and paid providers supported; custom OpenAI-compatible Base URL for anything else.
-- **Model picker** — `FETCH MODELS (FREE FIRST)` lists live models from the configured endpoint; on OpenRouter it filters to free (`:free` / $0) models.
+- **Model picker** — `FETCH MODELS` lists live models from the configured endpoint; on OpenRouter it filters to free (`:free` / $0) models.
 - **Rate-limit auto-retry** — on HTTP 402/429 the agent reads `Retry-After` / `retry_after` and automatically retries (up to 2 times, max 90 s wait) with a `NOTICE` card in chat.
 - **Typewriter chat UI** — assistant replies type out character-by-character with a `▍` cursor (Unicode/Bangla combining marks stay intact), and an animated `● ● ●` bubble shows while the model is thinking.
 - **Premium Black + Neon Red theme** — animated RASVEX “R” logo, tool cards (tap for full output), status badges (`READY` / `WORKING` / `SETUP`, `ROOT ✓`).
@@ -44,7 +48,7 @@
 ### How to configure
 1. Tap the **settings** icon (top-right).
 2. Pick a provider chip (keyless providers need no key; for others paste your API key).
-3. Tap **FETCH MODELS (FREE FIRST)** and choose a model (or type one).
+3. Tap **FETCH MODELS** and choose a model (or type one).
 4. Tap **TEST CONNECTION** to verify, then **Save**.
 5. Type your request in the chat box and send. Tool calls appear as cards — tap a card to read the full output.
 

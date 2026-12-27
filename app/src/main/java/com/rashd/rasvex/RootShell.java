@@ -52,12 +52,18 @@ public class RootShell {
         return new RootStatus(false, detail);
     }
 
+    /** Export Termux's bin dir so root commands can use apktool, aapt2, apksigner, java, python3, zip, etc. */
+    private static final String TERMUX_ENV =
+            "export PATH=\"/data/data/com.termux/files/usr/bin:$PATH\"; "
+                    + "export TERMUX_HOME=\"/data/data/com.termux/files/home\"; "
+                    + "which() { command -v \"$@\"; }; ";
+
     private static Result execWithSu(String command, int timeoutSec) {
         Result r = new Result();
         r.rootUsed = true;
         Process p = null;
         try {
-            ProcessBuilder pb = new ProcessBuilder("su", "-c", command);
+            ProcessBuilder pb = new ProcessBuilder("su", "-c", TERMUX_ENV + command);
             pb.redirectErrorStream(true);
             p = pb.start();
             final Process proc = p;

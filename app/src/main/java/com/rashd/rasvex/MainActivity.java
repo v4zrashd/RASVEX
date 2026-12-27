@@ -2,12 +2,16 @@ package com.rashd.rasvex;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.OpenableColumns;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -15,6 +19,13 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -26,14 +37,34 @@ public class MainActivity extends Activity implements AgentEngine.Listener, Tool
     private AgentEngine engine;
     private ChatAdapter adapter;
 
+    private static final int REQ_ATTACH = 4101;
+
     private ListView chatList;
     private EditText input;
     private ImageButton sendButton;
     private ImageButton settingsButton;
     private ImageButton newChatButton;
+    private ImageButton attachButton;
+    private TextView attachTray;
     private TextView statusBadge;
     private TextView rootBadge;
     private TextView modelText;
+
+    private static class Attachment {
+        final String name;
+        final String path;
+        final long size;
+        final String mime;
+
+        Attachment(String name, String path, long size, String mime) {
+            this.name = name;
+            this.path = path;
+            this.size = size;
+            this.mime = mime;
+        }
+    }
+
+    private final List<Attachment> attachments = new ArrayList<>();
 
     private boolean running = false;
     private boolean rootAvailable = false;
@@ -65,11 +96,31 @@ public class MainActivity extends Activity implements AgentEngine.Listener, Tool
         sendButton = (ImageButton) findViewById(R.id.sendButton);
         settingsButton = (ImageButton) findViewById(R.id.settingsButton);
         newChatButton = (ImageButton) findViewById(R.id.newChatButton);
+        attachButton = (ImageButton) findViewById(R.id.attachButton);
+        attachTray = (TextView) findViewById(R.id.attachTray);
         statusBadge = (TextView) findViewById(R.id.statusBadge);
         rootBadge = (TextView) findViewById(R.id.rootBadge);
         modelText = (TextView) findViewById(R.id.modelText);
 
         chatList.setAdapter(adapter);
+
+        attachButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openAttachmentPicker();
+            }
+        });
+
+        attachTray.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!attachments.isEmpty()) {
+                    attachments.clear();
+                    updateAttachTray();
+                    Toast.makeText(MainActivity.this, "Attachments cleared", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
 
         sendButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -123,25 +174,192 @@ public class MainActivity extends Activity implements AgentEngine.Listener, Tool
         adapter.add(new ChatItem(ChatItem.TYPE_ASSISTANT, getString(R.string.welcome), null, null));
     }
 
+    // -----------------------------------------------------------------
+    // File attachments (+ button)
+    // -----------------------------------------------------------------
+
+    private void openAttachmentPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(intent, REQ_ATTACH);
+        } catch (Exception e) {
+            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+            fallback.addCategory(Intent.CATEGORY_OPENABLE);
+            fallback.setType("*/*");
+            fallback.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try {
+                startActivityForResult(fallback, REQ_ATTACH);
+            } catch (Exception e2) {
+                Toast.makeText(this, "No file picker available", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_ATTACH || resultCode != RESULT_OK || data == null) return;
+
+        final List<Uri> uris = new ArrayList<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri u = clip.getItemAt(i).getUri();
+                if (u != null) uris.add(u);
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) return;
+
+        Toast.makeText(this, "Attaching " + uris.size() + " file(s)…", Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final List<Attachment> copied = new ArrayList<>();
+                final List<String> errors = new ArrayList<>();
+                for (Uri uri : uris) {
+                    try {
+                        copied.add(copyAttachment(uri));
+                    } catch (Exception e) {
+                        errors.add(e.getMessage() == null ? e.toString() : e.getMessage());
+                    }
+                }
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        attachments.addAll(copied);
+                        updateAttachTray();
+                        if (!errors.isEmpty()) {
+                            Toast.makeText(MainActivity.this,
+                                    (copied.isEmpty() ? "Attach failed: " : copied.size() + " attached, some failed: ") + errors.get(0),
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(MainActivity.this,
+                                    "Attached " + copied.size() + " file(s) — tap the bar above to clear",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            }
+        }, "rasvex-attach").start();
+    }
+
+    private Attachment copyAttachment(Uri uri) throws Exception {
+        String name = null;
+        long size = -1;
+        String mime = getContentResolver().getType(uri);
+        Cursor c = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null);
+        if (c != null) {
+            try {
+                if (c.moveToFirst()) {
+                    int ni = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (ni >= 0 && !c.isNull(ni)) name = c.getString(ni);
+                    int si = c.getColumnIndex(OpenableColumns.SIZE);
+                    if (si >= 0 && !c.isNull(si)) size = c.getLong(si);
+                }
+            } finally {
+                c.close();
+            }
+        }
+        if (name == null || name.trim().isEmpty()) {
+            String last = uri.getLastPathSegment();
+            name = last == null ? "file" : last.substring(last.lastIndexOf('/') + 1);
+        }
+        String safe = name.replaceAll("[^A-Za-z0-9._\\-() \\u0980-\\u09FF]", "_");
+        if (safe.trim().isEmpty()) safe = "file";
+        File dir = new File(getCacheDir(), "attachments");
+        if (!dir.exists() && !dir.mkdirs()) throw new IOException("cannot create attachments folder");
+        File out = new File(dir, safe);
+        if (out.exists()) out = new File(dir, System.currentTimeMillis() + "_" + safe);
+
+        InputStream in = getContentResolver().openInputStream(uri);
+        if (in == null) throw new IOException("cannot open file");
+        long total = 0;
+        try (InputStream is = in; OutputStream os = new FileOutputStream(out)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = is.read(buf)) != -1) {
+                os.write(buf, 0, n);
+                total += n;
+            }
+        }
+        if (size < 0) size = total;
+        if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
+        return new Attachment(name, out.getAbsolutePath(), size, mime);
+    }
+
+    private void updateAttachTray() {
+        if (attachments.isEmpty()) {
+            attachTray.setVisibility(View.GONE);
+            attachTray.setText("");
+            return;
+        }
+        StringBuilder sb = new StringBuilder("📎 ");
+        int shown = Math.min(attachments.size(), 3);
+        for (int i = 0; i < shown; i++) {
+            if (i > 0) sb.append("  ·  ");
+            Attachment a = attachments.get(i);
+            sb.append(a.name).append(" (").append(formatSize(a.size)).append(")");
+        }
+        if (attachments.size() > shown) sb.append("  +").append(attachments.size() - shown).append(" more");
+        sb.append("   ✕");
+        attachTray.setText(sb.toString());
+        attachTray.setVisibility(View.VISIBLE);
+    }
+
+    private static String formatSize(long b) {
+        if (b < 1024) return b + " B";
+        double kb = b / 1024.0;
+        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb);
+        double mb = kb / 1024.0;
+        if (mb < 1024) return String.format(Locale.US, "%.1f MB", mb);
+        return String.format(Locale.US, "%.2f GB", mb / 1024.0);
+    }
+
     private void sendCurrentInput() {
         String text = input.getText().toString().trim();
-        if (text.isEmpty()) {
+        if (text.isEmpty() && attachments.isEmpty()) {
             return;
         }
         if (!prefs.isConfigured()) {
             adapter.add(new ChatItem(ChatItem.TYPE_ERROR,
                     "No API key configured. Tap the settings icon at the top right, paste your API key and pick a model first.", null, null));
-        } else {
-            finishTyping();
-            input.setText("");
-            adapter.add(new ChatItem(ChatItem.TYPE_USER, text, null, null));
             scrollToBottom();
-            pendingToolPos = -1;
-            engine.send(text);
+            openSettings();
             return;
         }
+        finishTyping();
+        StringBuilder display = new StringBuilder(text);
+        StringBuilder engineMsg = new StringBuilder(text);
+        if (!attachments.isEmpty()) {
+            if (engineMsg.length() > 0) engineMsg.append("\n\n");
+            engineMsg.append("The user attached ").append(attachments.size())
+                    .append(" file(s). They are on the device at these paths:\n");
+            for (Attachment a : attachments) {
+                if (display.length() > 0) display.append("\n");
+                display.append("📎 ").append(a.name).append(" (").append(formatSize(a.size)).append(")");
+                engineMsg.append("- ").append(a.name).append(" | ").append(a.path)
+                        .append(" | ").append(formatSize(a.size)).append(" | ").append(a.mime).append("\n");
+            }
+            engineMsg.append("Use the shell/file tools with these paths to inspect or process them. ")
+                    .append("For APK files use apktool/aapt2/unzip/apksigner via run_shell (do not read binary with read_file). ");
+            if (text.isEmpty()) {
+                engineMsg.append("The user sent the file(s) without a caption: inspect them and ask what they want done if unclear.");
+            }
+        }
+        input.setText("");
+        attachments.clear();
+        updateAttachTray();
+        adapter.add(new ChatItem(ChatItem.TYPE_USER, display.toString(), null, null));
         scrollToBottom();
-        openSettings();
+        pendingToolPos = -1;
+        engine.send(engineMsg.toString());
     }
 
     private void openSettings() {
@@ -161,6 +379,8 @@ public class MainActivity extends Activity implements AgentEngine.Listener, Tool
         engine.clearHistory();
         adapter.clear();
         pendingToolPos = -1;
+        attachments.clear();
+        updateAttachTray();
         addWelcome();
         scrollToBottom();
     }

@@ -80,7 +80,7 @@ public class ToolExecutor {
             shellProps.put("command", prop("string", "Shell command to execute on the Android device. Can use pipes, redirects, multiple commands, etc."));
             shellProps.put("timeout_seconds", prop("integer", "Optional timeout in seconds (1-120). Default 30."));
             arr.put(fn("run_shell",
-                    "Execute a shell command on this Android device. When root mode is enabled and su is available the command runs as root (uid 0); otherwise it runs as the app user. Returns exit code and combined stdout/stderr. Relative paths in the shell start at '/'.",
+                    "Execute a shell command on this Android device. When root mode is enabled and su is available the command runs as root (uid 0); otherwise it runs as the app user. Returns exit code and combined stdout/stderr. Relative paths in the shell start at '/'. In root mode Termux tools (apktool, aapt2, apksigner, zip, unzip, java, keytool, python3) are ALREADY on PATH — call them directly, never search / for them and never run 'find /' (very slow). 'which' and 'command -v' both work.",
                     shellProps, new String[]{"command"}));
 
             JSONObject readProps = new JSONObject();
@@ -114,6 +114,11 @@ public class ToolExecutor {
             arr.put(fn("device_info",
                     "Get live diagnostics for this Android device: model, Android version, root status, battery, RAM, storage, network and IP addresses. Takes no arguments.",
                     new JSONObject(), new String[]{}));
+
+            arr.put(fn("self_update",
+                    "Update the RASVEX app itself to the latest version: checks GitHub repo " + SelfUpdater.REPO
+                            + " for the newest release APK, downloads it and installs it over this app using root (su). Requires root mode; the app restarts after a successful install. Takes no arguments.",
+                    new JSONObject(), new String[]{}));
         } catch (JSONException ignored) { }
         return arr;
     }
@@ -130,6 +135,7 @@ public class ToolExecutor {
         else if ("list_files".equals(name)) s = args == null ? "/sdcard" : args.optString("path", "/sdcard");
         else if ("web_fetch".equals(name)) s = args == null ? rawArgs : args.optString("url", "");
         else if ("device_info".equals(name)) s = "device diagnostics";
+        else if ("self_update".equals(name)) s = "download & install the latest release from GitHub";
         else s = rawArgs == null ? "" : rawArgs;
         if (s == null) s = "";
         s = s.replace('\n', ' ').replace('\r', ' ').trim();
@@ -154,10 +160,22 @@ public class ToolExecutor {
             if ("list_files".equals(name)) return listFiles(args);
             if ("web_fetch".equals(name)) return webFetch(args);
             if ("device_info".equals(name)) return DeviceInfo.full(ctx, prefs);
+            if ("self_update".equals(name)) return selfUpdate(confirmer);
             return "Error: unknown tool '" + name + "'.";
         } catch (Exception e) {
             return "Tool error (" + name + "): " + e.getMessage();
         }
+    }
+
+    private String selfUpdate(Confirmer confirmer) {
+        if (prefs.isConfirmActions()) {
+            String detail = "Download the latest RASVEX release from GitHub (" + SelfUpdater.REPO
+                    + ") and install it over this app with root. RASVEX will close and need to be reopened.";
+            if (!confirmer.confirm("Update RASVEX?", detail)) {
+                return "User denied the update.";
+            }
+        }
+        return SelfUpdater.update(ctx, prefs);
     }
 
     private String runShell(JSONObject args, Confirmer confirmer) {

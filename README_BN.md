@@ -29,10 +29,14 @@
 ### ফ্রি মডেল লিস্ট কীভাবে দেখবেন
 1. Settings খুলুন (উপরের ডানদিকে গিয়ার আইকন)।
 2. Provider হিসেবে **OpenRouter Free** সিলেক্ট করুন (key না দিলেও চলে)।
-3. **FETCH MODELS (FREE FIRST)** চাপুন — OpenRouter-এর লাইভ `/models` থেকে শুধু ফ্রি (`:free` / $0) মডেলগুলো এনে লিস্ট দেখাবে; ট্যাপ করলেই মডেল সেট।
+3. **FETCH MODELS** চাপুন — OpenRouter-এর লাইভ `/models` থেকে শুধু ফ্রি (`:free` / $0) মডেলগুলো এনে লিস্ট দেখাবে; ট্যাপ করলেই মডেল সেট।
 4. **TEST CONNECTION** চেপে key+URL+model ঠিক আছে কিনা দেখুন, তারপর **Save**।
 
 ## এজেন্ট কী কী করতে পারে
+- **যেকোনো ফাইল attach (`+` বাটন)** — সিস্টেম ফাইল পিকার থেকে এক বা একাধিক ফাইল (APK, TXT, JSON, ছবি, zip…) বেছে নিন। ফাইলগুলো অ্যাপ ক্যাশে কপি হয়ে এজেন্টকে absolute path সহ পাঠানো হয়; এজেন্ট শেল/ফাইল টুল দিয়ে বিশ্লেষণ বা প্রসেস করে (APK হলে `apktool` / `aapt2` / `apksigner`)। উপরের অ্যাটাচমেন্ট বার ট্যাপ করলে ক্লিয়ার হয়।
+- **বাংলা / Banglish** — বাংলা বা Banglish-এ লিখলে এজেন্ট বাংলায় বুঝে বাংলাতেই উত্তর দেয়; English লিখলে English-এ উত্তর দেয়।
+- **self-update** — “নিজেকে আপডেট করো” / “update yourself” বললে এজেন্ট GitHub (`v4zrashd/RASVEX`)-এর সর্বশেষ release APK ডাউনলোড করে root দিয়ে নিজের উপর install (`pm install -r`) করে আবার নিজে থেকেই খুলে যায়। root mode লাগবে।
+- **APK mod** — root mode-এ `run_shell`-এ Termux টুল (`apktool`, `aapt2`, `apksigner`, `zip`, `unzip`, `java`, `keytool`, `python3`) PATH-এ থাকে; কাজ শেষে ফাইল `/sdcard/Download/`-এ সেভ করে।
 - **run_shell** — `su` দিয়ে রুট কমান্ড (Root চালু থাকলে), নাহলে সাধারণ শেল। প্রতিটা কমান্ডের আগে Allow/Deny ডায়ালগ (Settings থেকে বন্ধ করা যায়)।
 - **read_file / write_file / list_files** — `/sdcard`, Termux home (`~/`), যেকোনো পাথ পড়া/লেখা/লিস্ট করা।
 - **web_fetch** — যেকোনো HTTP(S) পেজ/API এনে টেক্সট দেয় (HTML → text)।
